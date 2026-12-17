@@ -64,7 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description="Local-first, API-driven asset and evidence service.",
         version=__version__,
         lifespan=lifespan,
-        docs_url="/api/docs",
+        docs_url=None,  # custom self-hosted reference below (CSP-compliant, no external CDN)
         redoc_url=None,
         openapi_url="/api/openapi.json",
     )
@@ -147,12 +147,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system.router)
     app.include_router(audit_api.router)
 
+    # --- Self-hosted API reference (no external scripts or styles) ----------
+    static_dir = Path(__file__).resolve().parent / "static"
+
+    @app.get("/api/docs", include_in_schema=False)
+    async def api_docs() -> FileResponse:
+        return FileResponse(static_dir / "api_docs.html", media_type="text/html")
+
+    @app.get("/api/docs/docs.css", include_in_schema=False)
+    async def api_docs_css() -> FileResponse:
+        return FileResponse(static_dir / "api_docs.css", media_type="text/css")
+
+    @app.get("/api/docs/docs.js", include_in_schema=False)
+    async def api_docs_js() -> FileResponse:
+        return FileResponse(static_dir / "api_docs.js", media_type="application/javascript")
+
     # --- Compiled frontend (optional in development) ------------------------
     dist: Path = settings.frontend_dist_dir
-    assets_dir = dist / "assets"
+    static_assets_dir = dist / "static"  # vite build.assetsDir = "static"
     if dist.is_dir() and (dist / "index.html").is_file():
-        if assets_dir.is_dir():
-            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+        if static_assets_dir.is_dir():
+            # Mounted at /static (not /assets) so the SPA routes /assets and
+            # /assets/:assetId reach the fallback below instead of the static mount.
+            app.mount("/static", StaticFiles(directory=str(static_assets_dir)), name="frontend-assets")
 
         @app.get("/{full_path:path}", include_in_schema=False)
         async def serve_spa(full_path: str) -> FileResponse:

@@ -1,0 +1,34 @@
+[Unit]
+Description=Local Data Hub consistent backup (SQLite online backup + object store)
+Documentation=file:/opt/local-data-hub/docs/OPERATIONS.md
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=ldh
+Group=ldh
+WorkingDirectory=/opt/local-data-hub
+EnvironmentFile=-/etc/local-data-hub/ldh.env
+Environment=LDH_ENV=production
+Environment=LDH_DATA_DIR=/var/lib/local-data-hub
+ExecStart=/opt/local-data-hub/.venv/bin/ldh backup --keep 14
+UMask=0077
+
+StateDirectory=local-data-hub
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/local-data-hub
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+LimitNOFILE=4096

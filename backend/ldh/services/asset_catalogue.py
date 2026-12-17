@@ -171,6 +171,7 @@ def list_assets(
     tag: str | None = None,
     q: str | None = None,
     mime_type: str | None = None,
+    mime_family: str | None = None,
     local_state: str | None = None,
     remote_state: str | None = None,
     summary: str | None = None,
@@ -191,6 +192,33 @@ def list_assets(
     if mime_type:
         clauses.append("a.mime_type = ?")
         params.append(mime_type)
+    if mime_family:
+        family = mime_family.strip().lower()
+        csv_clause = (
+            "(a.mime_type IN ('text/csv', 'application/csv', 'text/x-csv', 'application/vnd.ms-excel') "
+            "OR lower(a.filename) LIKE '%.csv')"
+        )
+        json_clause = (
+            "(a.mime_type IN ('application/json', 'text/json', 'application/x-json') "
+            "OR lower(a.filename) LIKE '%.json')"
+        )
+        family_clauses = {
+            "csv": csv_clause,
+            "json": json_clause,
+            "exports": f"({csv_clause} OR {json_clause})",
+            "image": "a.mime_type LIKE 'image/%'",
+            "video": "a.mime_type LIKE 'video/%'",
+            "pdf": "a.mime_type = 'application/pdf'",
+            "text": "a.mime_type LIKE 'text/%'",
+        }
+        if family not in family_clauses:
+            raise LDHError(
+                422,
+                "invalid_filter",
+                "Unsupported mime_family filter.",
+                details={"allowed": sorted(family_clauses)},
+            )
+        clauses.append(family_clauses[family])
     if tag:
         clauses.append("EXISTS (SELECT 1 FROM json_each(a.tags_json) je WHERE je.value = ?)")
         params.append(tag)

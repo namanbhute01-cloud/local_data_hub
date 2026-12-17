@@ -52,6 +52,12 @@ def build_provider(
         return None
     from .google_drive import GoogleDriveProvider
 
+    if not strict and not settings.drive_root_folder_id and not settings.drive_token_file.is_file() and conn is None:
+        # No credentials yet: behave as a local-only hub until the operator runs `ldh drive-auth`.
+        return None
+    if not strict and not settings.drive_token_file.is_file() and _stored_root_folder(conn) is None:
+        return None
+
     configured = settings.drive_root_folder_id or None
     stored = None if configured else _stored_root_folder(conn)
     provider = GoogleDriveProvider(settings, root_folder_id=configured or stored)

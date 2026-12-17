@@ -39,6 +39,18 @@ def _is_contained(path: Path, root: Path) -> bool:
         return False
 
 
+def _parent_contained(path: Path, root: Path) -> bool:
+    """Containment check that inspects the parent directory without following a final symlink.
+
+    The final path component may itself be a symlink placed by an attacker; callers either
+    reject it (``verify_object`` -> CORRUPT) or unlink it before writing (``commit_staging``).
+    """
+    try:
+        return path.parent.resolve().is_relative_to(root.resolve())
+    except OSError:  # pragma: no cover
+        return False
+
+
 def fsync_dir(path: Path) -> None:
     try:
         fd = os.open(str(path), os.O_RDONLY)
@@ -84,7 +96,7 @@ class ObjectStore:
         if not is_valid_sha256(sha256):
             raise StorageError("invalid_object_key", "Invalid object key.")
         path = self.settings.objects_dir / sha256[:2] / sha256
-        if not _is_contained(path, self.settings.objects_dir):
+        if not _parent_contained(path, self.settings.objects_dir):
             raise StorageError("invalid_object_key", "Object key escapes the object store.")
         return path
 
@@ -105,7 +117,7 @@ class ObjectStore:
         if not isinstance(name, str) or not STAGING_NAME_RE.match(name):
             raise StorageError("invalid_staging_name", "Invalid staging name.")
         path = self.settings.staging_dir / name
-        if not _is_contained(path, self.settings.staging_dir):
+        if not _parent_contained(path, self.settings.staging_dir):
             raise StorageError("invalid_staging_name", "Staging path escapes the staging directory.")
         return path
 
@@ -212,7 +224,7 @@ class ObjectStore:
         if not is_valid_sha256(sha256):
             raise StorageError("invalid_object_key", "Invalid object key.")
         path = self.settings.thumbnails_dir / sha256[:2] / f"{sha256}.jpg"
-        if not _is_contained(path, self.settings.thumbnails_dir):
+        if not _parent_contained(path, self.settings.thumbnails_dir):
             raise StorageError("invalid_object_key", "Thumbnail key escapes its cache.")
         return path
 
@@ -220,7 +232,7 @@ class ObjectStore:
         if not is_valid_sha256(sha256):
             raise StorageError("invalid_object_key", "Invalid object key.")
         path = self.settings.remote_cache_dir / sha256[:2] / sha256
-        if not _is_contained(path, self.settings.remote_cache_dir):
+        if not _parent_contained(path, self.settings.remote_cache_dir):
             raise StorageError("invalid_object_key", "Remote cache key escapes its cache.")
         return path
 

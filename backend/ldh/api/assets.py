@@ -51,6 +51,7 @@ def list_assets(
     tag: str | None = Query(None, max_length=64),
     q: str | None = Query(None, max_length=200),
     mime_type: str | None = Query(None, max_length=128),
+    mime_family: str | None = Query(None, max_length=24),
     local_state: str | None = Query(None, max_length=16),
     remote_state: str | None = Query(None, max_length=24),
     summary: str | None = Query(None, max_length=24),
@@ -72,6 +73,7 @@ def list_assets(
         tag=tag,
         q=q,
         mime_type=mime_type,
+        mime_family=mime_family,
         local_state=local_state,
         remote_state=remote_state,
         summary=summary,
@@ -188,11 +190,11 @@ def replicate_asset(
 ) -> dict:
     from fastapi.responses import JSONResponse
 
-    if not settings.drive_enabled:
-        raise LDHError(409, "drive_not_configured", "Google Drive replication is not enabled on this hub.", retryable=False)
     row = asset_catalogue.get_asset_row(conn, asset_id)
     if row is None:
         raise LDHError(404, "asset_not_found", "Asset not found.", retryable=False)
+    if not settings.drive_enabled:
+        raise LDHError(409, "drive_not_configured", "Google Drive replication is not enabled on this hub.", retryable=False)
     if row["local_state"] != "READY":
         raise LDHError(409, "local_object_not_ready", "The local object is not READY; cannot replicate it.", retryable=False)
     if row["remote_state"] == "VERIFIED":

@@ -61,11 +61,11 @@ Status legend: `[x]` done & verified by automated tests, `[~]` implemented but r
 - [ ] Live INGRAV isolation/performance measurement (ISO-001..008) on target hardware
 
 ## Phase 6 — Controlled migration and operational deployment
-- [x] systemd unit files (`ldh-api.service`, `ldh-worker.service`) with hardening
-- [x] `scripts/dev.sh`, `scripts/backup.sh`, `scripts/restore.sh`
+- [x] systemd unit files (`ldh-api.service`, `ldh-maintenance-worker.service`, `ldh-drive-worker.service`, `ldh-backup.service` + `ldh-backup.timer`) with hardening
+- [x] `scripts/dev.sh`, `scripts/backup.sh`, `scripts/restore.sh` (executable)
 - [x] Operations documentation: start/stop, backup/restore, key/token rotation, Tailscale Serve (no Funnel), cutover plan
 - [x] Validation status matrix mapping VALIDATION IDs to automated tests vs manual/pending
-- [x] Full test suite + frontend production build + live server smoke test
+- [ ] Full test suite + frontend production build + live server smoke test (expect 117+ passing, ~95s)
 - [ ] Full restore drill on target host and legacy Drive uploader cutover (operator-run)
 
 ## Known deliberate decisions (see `docs/CRITICAL_REVIEW.md`)

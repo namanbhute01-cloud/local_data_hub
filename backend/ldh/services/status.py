@@ -87,6 +87,43 @@ def queue_counts(conn: sqlite3.Connection) -> dict[str, Any]:
     return counts
 
 
+def backup_summary(settings: Settings) -> dict[str, Any]:
+    """Summarize backups present in the default backups directory (never exposes host paths)."""
+    backups_dir = settings.backups_dir
+    latest: dict[str, Any] | None = None
+    count = 0
+    if backups_dir.is_dir():
+        candidates = sorted(
+            (
+                p
+                for p in backups_dir.iterdir()
+                if p.is_dir() and p.name.startswith("ldh-backup-")
+            ),
+            key=lambda p: p.name,
+            reverse=True,
+        )
+        count = len(candidates)
+        for candidate in candidates:
+            manifest_path = candidate / "manifest.json"
+            if not manifest_path.is_file():
+                continue
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(manifest, dict):
+                continue
+            latest = {
+                "backup_name": candidate.name,
+                "created_at": manifest.get("created_at"),
+                "assets_count": manifest.get("assets_count"),
+                "objects_count": len(manifest.get("objects") or []),
+                "missing_objects": len(manifest.get("missing_objects") or []),
+            }
+            break
+    return {"count": count, "latest": latest}
+
+
 def storage_status(conn: sqlite3.Connection, settings: Settings, store: ObjectStore) -> dict[str, Any]:
     object_count, object_bytes = store.directory_stats(settings.objects_dir)
     staging_count, staging_bytes = store.directory_stats(settings.staging_dir)
@@ -141,6 +178,7 @@ def storage_status(conn: sqlite3.Connection, settings: Settings, store: ObjectSt
         },
         "queue": queue_counts(conn),
         "workers": {name: worker_heartbeat(conn, settings, name) for name in WORKER_NAMES},
+        "backups": backup_summary(settings),
     }
 
 

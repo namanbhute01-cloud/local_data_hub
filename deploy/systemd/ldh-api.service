@@ -1,0 +1,50 @@
+[Unit]
+Description=Local Data Hub API and owner web UI
+Documentation=file:/opt/local-data-hub/docs/OPERATIONS.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ldh
+Group=ldh
+WorkingDirectory=/opt/local-data-hub
+EnvironmentFile=-/etc/local-data-hub/ldh.env
+Environment=LDH_ENV=production
+Environment=LDH_DATA_DIR=/var/lib/local-data-hub
+# Loopback only. Expose privately with Tailscale Serve (never Funnel) or a
+# TLS-terminating reverse proxy on the same host; see docs/OPERATIONS.md.
+ExecStart=/opt/local-data-hub/.venv/bin/uvicorn ldh.main:app --host 127.0.0.1 --port 8787 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+UMask=0077
+
+# Runtime state and hardening
+StateDirectory=local-data-hub
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/local-data-hub
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+LimitNOFILE=65536
+
+# Tune from measurements on the target host (see docs/VALIDATION_STATUS.md).
+# MemoryHigh=1G
+# MemoryMax=2G
+# CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

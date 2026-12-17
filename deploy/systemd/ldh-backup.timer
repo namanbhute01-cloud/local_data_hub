@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily Local Data Hub backup
+Documentation=file:/opt/local-data-hub/docs/OPERATIONS.md
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=15m
+AccuracySec=1m
+Unit=ldh-backup.service
+
+[Install]
+WantedBy=timers.target

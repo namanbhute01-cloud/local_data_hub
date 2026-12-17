@@ -10,7 +10,7 @@ from typing import Any
 
 from .. import __version__
 from ..config import Settings
-from ..db.connection import connect
+from ..db.connection import connect, write_tx
 from ..util import is_valid_sha256, iso_now, utcnow
 from . import asset_catalogue, audit
 from .errors import LDHError
@@ -52,7 +52,9 @@ def create_backup(settings: Settings, dest_dir: Path | str, *, keep: int | None 
     """Create a consistent recovery set: database snapshot + object files + manifest."""
     dest_root = Path(dest_dir).expanduser().resolve()
     dest_root.mkdir(parents=True, exist_ok=True)
-    stamp = utcnow().strftime("%Y%m%dT%H%M%SZ")
+    # Microsecond precision keeps backup directory names unique and lexicographically sortable
+    # for retention pruning even when several backups are created within the same second.
+    stamp = utcnow().strftime("%Y%m%dT%H%M%S.%fZ")
     backup_dir = dest_root / f"{BACKUP_PREFIX}{stamp}"
     if backup_dir.exists():
         backup_dir = dest_root / f"{BACKUP_PREFIX}{stamp}-{secrets.token_hex(3)}"
@@ -132,6 +134,28 @@ def create_backup(settings: Settings, dest_dir: Path | str, *, keep: int | None 
     pruned: list[str] = []
     if keep is not None:
         pruned = prune_backups(dest_root, keep)
+    # Best-effort audit trail in the live catalogue (never blocks or fails a backup).
+    try:
+        live = connect(settings)
+        try:
+            with write_tx(live):
+                audit.record(
+                    live,
+                    "backup.created",
+                    actor_type="system",
+                    actor_id="backup",
+                    details={
+                        "backup_name": backup_dir.name,
+                        "assets_count": len(asset_rows),
+                        "objects_count": len(objects),
+                        "missing_objects": len(missing),
+                        "database_sha256": db_sha,
+                    },
+                )
+        finally:
+            live.close()
+    except Exception:  # pragma: no cover - audit bookkeeping must not break recovery backups
+        pass
     return {
         "backup_dir": str(backup_dir),
         "created_at": manifest["created_at"],

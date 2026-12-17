@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ldh-client"
+version = "0.1.0"
+description = "Stdlib-only Python client and durable outbox helper for Local Data Hub producers"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools]
+packages = ["ldh_client"]

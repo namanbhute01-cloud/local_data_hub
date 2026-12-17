@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ..config import Settings
 from ..db.connection import write_tx
-from ..providers import ProviderError, RemoteNotFoundError, StorageProvider
+from ..providers import ProviderError, ProviderNotConfiguredError, RemoteNotFoundError, StorageProvider
 from ..util import iso_now
 from . import audit
 from .errors import LDHError
@@ -130,15 +130,24 @@ def resolve_content_path(
                 "The remote replica is missing and no local copy exists.",
                 retryable=False,
             )
+        except ProviderNotConfiguredError as exc:
+            logger.warning("remote provider not configured for %s: %s", asset_id, exc.code)
+            raise LDHError(
+                404,
+                "content_unavailable",
+                "No local copy exists and the remote provider is not configured.",
+                retryable=False,
+                details={"provider_code": exc.code},
+            ) from exc
         except ProviderError as exc:
             logger.warning("remote download failed for %s: %s", asset_id, exc.code)
             raise LDHError(
                 503,
                 "remote_unavailable",
-                "Remote storage is temporarily unavailable and no local copy exists.",
-                retryable=True,
+                "Remote storage is unavailable and no local copy exists.",
+                retryable=exc.retryable,
                 details={"provider_code": exc.code},
-            )
+            ) from exc
         try:
             actual_sha, actual_size = sha256_file(tmp)
         except OSError as exc:

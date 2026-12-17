@@ -403,6 +403,13 @@ def process_next_drive_job(
             conn, job["job_id"], worker_id, "drive_not_configured", retryable=False,
             base_seconds=settings.job_retry_base_seconds, max_seconds=settings.job_retry_max_seconds,
         )
+        if job["asset_id"]:
+            _set_remote_state(conn, job["asset_id"], "FAILED")
+            audit.record(
+                conn, "asset.remote_failed", actor_type="worker", actor_id=worker_id,
+                asset_id=job["asset_id"],
+                details={"job_id": job["job_id"], "action": job["job_type"], "error_code": "drive_not_configured"},
+            )
         return True
     try:
         if job["job_type"] == "drive_upload":

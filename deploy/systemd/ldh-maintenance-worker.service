@@ -1,0 +1,46 @@
+[Unit]
+Description=Local Data Hub maintenance worker (thumbnails, integrity checks, lease recovery, cache pruning)
+Documentation=file:/opt/local-data-hub/docs/OPERATIONS.md
+After=network.target ldh-api.service
+Wants=ldh-api.service
+
+[Service]
+Type=simple
+User=ldh
+Group=ldh
+WorkingDirectory=/opt/local-data-hub
+EnvironmentFile=-/etc/local-data-hub/ldh.env
+Environment=LDH_ENV=production
+Environment=LDH_DATA_DIR=/var/lib/local-data-hub
+ExecStart=/opt/local-data-hub/.venv/bin/ldh-maintenance-worker
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+UMask=0077
+
+StateDirectory=local-data-hub
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/local-data-hub
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+LimitNOFILE=16384
+
+# Tune from measurements on the target host.
+# MemoryHigh=512M
+# MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

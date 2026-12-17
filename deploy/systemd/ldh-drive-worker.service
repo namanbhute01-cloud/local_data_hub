@@ -1,0 +1,48 @@
+[Unit]
+Description=Local Data Hub Google Drive replica worker (optional)
+Documentation=file:/opt/local-data-hub/docs/OPERATIONS.md
+After=network-online.target ldh-api.service
+Wants=network-online.target ldh-api.service
+
+[Service]
+Type=simple
+User=ldh
+Group=ldh
+WorkingDirectory=/opt/local-data-hub
+EnvironmentFile=-/etc/local-data-hub/ldh.env
+Environment=LDH_ENV=production
+Environment=LDH_DATA_DIR=/var/lib/local-data-hub
+# The worker exits cleanly or idles when LDH_DRIVE_ENABLED=false. Enable this
+# unit only after `ldh drive-auth` has stored a token and Drive is enabled.
+ExecStart=/opt/local-data-hub/.venv/bin/ldh-drive-worker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+
+StateDirectory=local-data-hub
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/local-data-hub
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+LimitNOFILE=16384
+
+# Tune from measurements on the target host.
+# MemoryHigh=512M
+# MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

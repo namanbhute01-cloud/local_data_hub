@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Local Data Hub">
+  <rect width="64" height="64" rx="14" fill="#0f172a"/>
+  <path d="M16 20c0-2.2 7.2-4 16-4s16 1.8 16 4v8c0 2.2-7.2 4-16 4s-16-1.8-16-4z" fill="#38bdf8"/>
+  <path d="M16 30c0 2.2 7.2 4 16 4s16-1.8 16-4v8c0 2.2-7.2 4-16 4s-16-1.8-16-4z" fill="#818cf8"/>
+  <path d="M16 40c0 2.2 7.2 4 16 4s16-1.8 16-4v6c0 2.2-7.2 4-16 4s-16-1.8-16-4z" fill="#34d399"/>
+</svg>

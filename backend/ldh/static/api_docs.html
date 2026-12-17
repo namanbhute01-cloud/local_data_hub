@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Local Data Hub — API reference</title>
+    <link rel="stylesheet" href="/api/docs/docs.css" />
+    <script defer src="/api/docs/docs.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="top-inner">
+        <div>
+          <h1>Local Data Hub API</h1>
+          <p class="muted">Reference rendered locally from <a href="/api/openapi.json">/api/openapi.json</a> — no external resources.</p>
+        </div>
+        <div class="top-actions">
+          <a class="btn" href="/">Back to hub</a>
+          <a class="btn" href="/api/openapi.json">OpenAPI JSON</a>
+        </div>
+      </div>
+    </header>
+    <main class="layout">
+      <aside class="side">
+        <div class="side-box">
+          <h2>Authentication</h2>
+          <p><strong>Owner browser session:</strong> sign in via <code>POST /v1/auth/login</code>. Session cookie is HttpOnly; mutating requests need the <code>X-CSRF-Token</code> header from login or <code>GET /v1/auth/me</code>.</p>
+          <p><strong>Producers:</strong> send <code>Authorization: Bearer &lt;api key&gt;</code> for <code>/v1/ingestions</code> endpoints. Keys are scoped to one source app.</p>
+          <p><strong>Liveness:</strong> <code>GET /health/live</code> is public; readiness requires an owner session.</p>
+        </div>
+        <nav class="side-box" id="tag-nav" aria-label="Endpoint groups">
+          <h2>Groups</h2>
+          <ul id="tag-list"></ul>
+        </nav>
+      </aside>
+      <section class="main">
+        <div id="status" class="status">Loading OpenAPI document…</div>
+        <div id="content"></div>
+      </section>
+    </main>
+    <noscript><div class="status">JavaScript is required to render the local API reference. The raw schema is available at <a href="/api/openapi.json">/api/openapi.json</a>.</div></noscript>
+  </body>
+</html>
